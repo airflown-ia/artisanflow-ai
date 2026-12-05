@@ -1,8 +1,210 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArtisanFlow AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;background:#f4f4f2;color:#1a2622}
+header{background:#1a2622;color:#fff;padding:60px 20px 24px}
+header h1{margin:0;font-size:28px}header h1 span{color:#8fd3a4}
+header p{margin:6px 0 0;color:#cfd8d3}
+nav{display:flex;gap:10px;padding:16px 20px;overflow-x:auto}
+.tab{border:0;border-radius:16px;padding:14px 18px;font-size:16px;font-weight:600;background:#e8ece9;color:#1a2622;white-space:nowrap}
+.tab.on{background:#336b4f;color:#fff}
+main{padding:0 20px 40px}
+h2{font-size:24px;margin:8px 0 14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{background:#fff;border:1px solid #e3e6e3;border-radius:18px;padding:16px;margin-bottom:12px}
+.box small{color:#667}.box b{display:block;font-size:34px;margin-top:6px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:600;background:#336b4f;color:#fff}
+.btn.light{background:#e8ece9;color:#1a2622;padding:10px;font-size:15px;width:auto;display:inline-block;margin:6px 6px 0 0}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input,textarea,select{width:100%;padding:12px;font-size:16px;border:1px solid #cdd3cf;border-radius:12px;background:#fff}
+textarea{min-height:90px}
+.note{color:#667;font-size:14px;line-height:1.5}
+.empty{color:#667;padding:8px 0}
+.draft{margin-top:8px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>ArtisanFlow <span>AI</span></h1>
+<p>Le suivi simple de vos demandes clients</p>
+</header>
+<nav>
+<button class="tab on" data-v="dash">Tableau de bord</button>
+<button class="tab" data-v="list">Demandes</button>
+<button class="tab" data-v="new">+ Nouvelle demande</button>
+</nav>
+<main>
+<section class="view" id="v-dash">
+<h2>Vue d’ensemble</h2>
+<div class="grid">
+<div class="box"><small>Demandes reçues</small><b id="c-all">0</b></div>
+<div class="box"><small>À traiter</small><b id="c-todo">0</b></div>
+<div class="box"><small>Devis envoyés</small><b id="c-quote">0</b></div>
+<div class="box"><small>Relances à faire</small><b id="c-follow">0</b></div>
+</div>
+<div class="box">
+<h3 style="margin-top:0">Bienvenue sur votre espace</h3>
+<p class="note">Ajoutez une demande client, suivez son avancement et préparez vos réponses. Vous gardez toujours la main sur les devis et les messages envoyés.</p>
+<button class="btn" id="go-new">+ Ajouter une demande client</button>
+</div>
+<h2>Dernières demandes</h2>
+<div id="recent"></div>
+<p class="note">Prototype de démonstration : les informations sont enregistrées uniquement dans le stockage local de ce navigateur sur cet appareil. N’y saisissez pas de données réelles ou sensibles. Aucun message ni devis n’est envoyé automatiquement. Vérifiez toujours les informations et les prix avant tout envoi.</p>
+</section>
+
+<section class="view" id="v-list" hidden>
+<h2>Demandes</h2>
+<div id="all"></div>
+</section>
+
+<section class="view" id="v-new" hidden>
+<h2>Nouvelle demande</h2>
+<form id="form">
+<label for="nom">Nom du client</label>
+<input id="nom" type="text" autocomplete="off">
+<label for="tel">Téléphone (facultatif)</label>
+<input id="tel" type="text" autocomplete="off">
+<label for="type">Type de travaux</label>
+<input id="type" type="text" placeholder="Ex. rénovation salle de bain" autocomplete="off">
+<label for="msg">Message du client</label>
+<textarea id="msg"></textarea>
+<p class="note" id="err" style="color:#b3261e"></p>
+<button class="btn" type="submit">Enregistrer la demande</button>
+</form>
+</section>
+</main>
+
+<script>
+(function () {
+  var KEY = 'artisanflow_demandes';
+  var STATUTS = ['À traiter', 'Devis envoyé', 'Relance à faire', 'Terminé'];
+  var items = [];
+
+  function load() {
+    try {
+      var r = localStorage.getItem(KEY);
+      items = r ? JSON.parse(r) : [];
+      if (!Array.isArray(items)) items = [];
+    } catch (e) { items = []; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {}
+  }
+  function el(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  }
+  function count(s) {
+    return items.filter(function (d) { return d.statut === s; }).length;
+  }
+
+  function card(d) {
+    var box = el('div', 'box');
+    box.appendChild(el('b', '', d.nom)).style.fontSize = '18px';
+    if (d.type) box.appendChild(el('div', 'note', d.type));
+    if (d.tel) box.appendChild(el('div', 'note', d.tel));
+    if (d.msg) box.appendChild(el('p', '', d.msg));
+
+    var sel = el('select');
+    STATUTS.forEach(function (s) {
+      var o = el('option', '', s);
+      o.value = s;
+      if (s === d.statut) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', function () {
+      d.statut = sel.value; save(); render();
+    });
+    box.appendChild(sel);
+
+    var draft = el('textarea', 'draft');
+    draft.hidden = true;
+    var b1 = el('button', 'btn light', 'Préparer une réponse');
+    b1.type = 'button';
+    b1.addEventListener('click', function () {
+      draft.value = 'Bonjour ' + d.nom + ',\n\nMerci pour votre demande' +
+        (d.type ? ' concernant : ' + d.type : '') +
+        '. Je reviens vers vous très vite avec une proposition.\n\nCordialement';
+      draft.hidden = false;
+    });
+    var b2 = el('button', 'btn light', 'Supprimer');
+    b2.type = 'button';
+    b2.addEventListener('click', function () {
+      if (window.confirm('Supprimer cette demande ?')) {
+        items = items.filter(function (x) { return x.id !== d.id; });
+        save(); render();
+      }
+    });
+    box.appendChild(b1);
+    box.appendChild(b2);
+    box.appendChild(draft);
+    box.appendChild(el('div', 'note', 'Brouillon à relire avant tout envoi.')).hidden = false;
+    return box;
+  }
+
+  function fill(id, list) {
+    var c = document.getElementById(id);
+    c.innerHTML = '';
+    if (!list.length) { c.appendChild(el('div', 'empty', 'Aucune demande pour le moment.')); return; }
+    list.forEach(function (d) { c.appendChild(card(d)); });
+  }
+
+  function render() {
+    document.getElementById('c-all').textContent = items.length;
+    document.getElementById('c-todo').textContent = count('À traiter');
+    document.getElementById('c-quote').textContent = count('Devis envoyé');
+    document.getElementById('c-follow').textContent = count('Relance à faire');
+    var rev = items.slice().reverse();
+    fill('recent', rev.slice(0, 3));
+    fill('all', rev);
+  }
+
+  function show(name) {
+    document.querySelectorAll('.view').forEach(function (v) { v.hidden = v.id !== 'v-' + name; });
+    document.querySelectorAll('.tab').forEach(function (t) {
+      t.classList.toggle('on', t.getAttribute('data-v') === name);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  document.querySelectorAll('.tab').forEach(function (t) {
+    t.addEventListener('click', function () { show(t.getAttribute('data-v')); });
+  });
+  document.getElementById('go-new').addEventListener('click', function () { show('new'); });
+
+  document.getElementById('form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var nom = document.getElementById('nom').value.trim();
+    if (!nom) { document.getElementById('err').textContent = 'Indiquez le nom du client.'; return; }
+    document.getElementById('err').textContent = '';
+    items.push({
+      id: Date.now(),
+      nom: nom,
+      tel: document.getElementById('tel').value.trim(),
+      type: document.getElementById('type').value.trim(),
+      msg: document.getElementById('msg').value.trim(),
+      statut: 'À traiter'
+    });
+    save();
+    ev.target.reset();
+    render();
+    show('list');
+  });
+
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
+ name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14251f">
 <title>ArtisanFlow AI — Gestion des demandes</title>
 <style>
