@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14251f">
+<title>ArtisanFlow AI — Gestion des demandes</title>
+<style>
+:root{--ink:#17231f;--muted:#68756f;--green:#176b4a;--bg:#f4f6f3;--line:#e3e9e4;--white:#fff;--amber:#9a6410}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#14251f;color:white;padding:22px 18px 18px;position:sticky;top:0;z-index:3}
+.brand{font-weight:800;font-size:21px;letter-spacing:-.4px}.brand span{color:#8ed6ad}.sub{color:#c5d3cb;font-size:13px;margin-top:5px}
+main{max-width:760px;margin:auto;padding:16px 14px 40px}.tabs{display:flex;gap:8px;overflow:auto;margin:0 0 16px}
+button,.tab{border:0;border-radius:12px;padding:12px 14px;font-weight:650;font-size:14px;cursor:pointer}
+.tab{background:#e8eee9;color:#34433b;white-space:nowrap}.tab.active{background:var(--green);color:white}
+.panel{display:none}.panel.active{display:block}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat,.card{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px}
+.stat small{color:var(--muted);display:block;font-size:12px}.stat strong{display:block;font-size:27px;margin-top:5px}
+h2{font-size:19px;margin:8px 0 13px}h3{font-size:16px;margin:0 0 8px}
+.muted{color:var(--muted);font-size:13px}.primary{background:var(--green);color:white;width:100%;padding:14px}.secondary{background:#eaf1ec;color:#24563f}.danger{background:#fff0ee;color:#a33b2d}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}
+input,textarea,select{width:100%;padding:13px;border:1px solid #d8e1da;border-radius:11px;background:white;font:16px inherit;color:var(--ink)}
+textarea{min-height:85px;resize:vertical}.field{margin-bottom:8px}.item{background:white;border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.itemtop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.item strong{font-size:15px}.pill{font-size:11px;padding:5px 8px;border-radius:20px;background:#edf3ee;color:#315b43;white-space:nowrap}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}.actions button{padding:9px 11px;font-size:12px}
+.empty{text-align:center;padding:30px 12px;color:var(--muted);background:white;border:1px dashed #cbd6ce;border-radius:14px}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:14px}
+.toolbar{display:flex;gap:8px;margin:10px 0}.toolbar input{flex:1;min-width:0}
+@media(min-width:600px){main{padding:24px}.grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="brand">ArtisanFlow <span>AI</span></div><div class="sub">Le suivi simple de vos demandes clients</div></header>
+<main>
+<nav class="tabs">
+<button class="tab active" data-tab="dashboard">Tableau de bord</button>
+<button class="tab" data-tab="requests">Demandes</button>
+<button class="tab" data-tab="add">＋ Nouvelle demande</button>
+</nav>
+<section id="dashboard" class="panel active">
+<h2>Vue d’ensemble</h2>
+<div class="grid">
+<div class="stat"><small>Demandes reçues</small><strong id="total">0</strong></div>
+<div class="stat"><small>À traiter</small><strong id="todo">0</strong></div>
+<div class="stat"><small>Devis envoyés</small><strong id="sent">0</strong></div>
+<div class="stat"><small>Relances à faire</small><strong id="follow">0</strong></div>
+</div>
+<div class="card"><h3>Bienvenue sur votre espace</h3><p class="muted">Ajoutez une demande client, suivez son avancement et préparez vos réponses. Vous gardez toujours la main sur les devis et les messages envoyés.</p><button class="primary" onclick="showTab('add')">＋ Ajouter une demande client</button></div>
+<h2>Dernières demandes</h2><div id="recent"></div>
+</section>
+<section id="requests" class="panel">
+<h2>Toutes les demandes</h2>
+<div class="toolbar"><input id="search" placeholder="Rechercher un client…" oninput="renderRequests()"><select id="filter" onchange="renderRequests()" style="max-width:145px"><option value="">Tous les statuts</option><option>À traiter</option><option>Devis à préparer</option><option>Devis envoyé</option><option>Accepté</option><option>Refusé</option></select></div>
+<div id="list"></div>
+</section>
+<section id="add" class="panel">
+<h2 id="formTitle">Nouvelle demande client</h2>
+<form id="requestForm">
+<input type="hidden" id="editId">
+<div class="field"><label for="client">Nom du client *</label><input id="client" required placeholder="Ex. Mme Martin"></div>
+<div class="field"><label for="phone">Téléphone</label><input id="phone" type="tel" placeholder="06…"></div>
+<div class="field"><label for="email">E-mail</label><input id="email" type="email" placeholder="client@exemple.fr"></div>
+<div class="field"><label for="work">Travaux demandés *</label><textarea id="work" required placeholder="Décrivez brièvement la demande…"></textarea></div>
+<div class="field"><label for="date">Date de réception</label><input id="date" type="date"></div>
+<div class="field"><label for="status">Statut</label><select id="status"><option>À traiter</option><option>Devis à préparer</option><option>Devis envoyé</option><option>Accepté</option><option>Refusé</option></select></div>
+<div class="field"><label for="followDate">Date de relance (facultatif)</label><input id="followDate" type="date"></div>
+<div class="field"><label for="notes">Notes internes</label><textarea id="notes" placeholder="Informations à vérifier, rendez-vous, etc."></textarea></div>
+<button class="primary" type="submit">Enregistrer la demande</button>
+<button class="secondary" type="button" style="width:100%;margin-top:8px" onclick="resetForm();showTab('requests')">Annuler</button>
+</form>
+</section>
+<p class="note">Prototype de démonstration : les informations sont enregistrées uniquement dans le stockage local de ce navigateur sur cet appareil. N’y saisissez pas de données réelles ou sensibles. Aucun message ni devis n’est envoyé automatiquement. Vérifiez toujours les informations et les prix avant tout envoi.</p>
+</main>
+<script>
+const KEY='artisanflow_demo_v1';
+let data=JSON.parse(localStorage.getItem(KEY)||'[]');
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function showTab(id){document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));if(id==='add'&&!$('editId').value) $('formTitle').textContent='Nouvelle demande client';window.scrollTo(0,0)}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function card(x){return `<article class="item"><div class="itemtop"><div><strong>${esc(x.client)}</strong><div class="muted">${esc(x.work)}</div></div><span class="pill">${esc(x.status)}</span></div><div class="muted" style="margin-top:8px">${x.date?'Reçue le '+esc(x.date):''}${x.followDate?' · Relance : '+esc(x.followDate):''}</div><div class="actions"><button class="secondary" onclick="editItem('${x.id}')">Modifier</button><button class="secondary" onclick="draft('${x.id}')">Préparer une réponse</button><button class="danger" onclick="removeItem('${x.id}')">Supprimer</button></div></article>`}
+function renderRequests(){let q=$('search').value.toLowerCase(),f=$('filter').value;let arr=data.filter(x=>(!f||x.status===f)&&(`${x.client} ${x.work}`).toLowerCase().includes(q));$('list').innerHTML=arr.length?arr.slice().reverse().map(card).join(''):'<div class="empty">Aucune demande trouvée.</div>'}
+function render(){ $('total').textContent=data.length;$('todo').textContent=data.filter(x=>['À traiter','Devis à préparer'].includes(x.status)).length;$('sent').textContent=data.filter(x=>x.status==='Devis envoyé').length;let today=new Date().toISOString().slice(0,10);$('follow').textContent=data.filter(x=>x.followDate&&x.followDate<=today&&!['Accepté','Refusé'].includes(x.status)).length;$('recent').innerHTML=data.length?data.slice(-3).reverse().map(card).join(''):'<div class="empty">Aucune demande pour le moment. Ajoutez votre premier client pour commencer.</div>';renderRequests()}
+function resetForm(){$('requestForm').reset();$('editId').value='';$('date').value=new Date().toISOString().slice(0,10);$('formTitle').textContent='Nouvelle demande client'}
+$('requestForm').addEventListener('submit',e=>{e.preventDefault();let id=$('editId').value||String(Date.now());let obj={id,client:$('client').value.trim(),phone:$('phone').value.trim(),email:$('email').value.trim(),work:$('work').value.trim(),date:$('date').value,status:$('status').value,followDate:$('followDate').value,notes:$('notes').value.trim()};let i=data.findIndex(x=>x.id===id);if(i>=0)data[i]=obj;else data.push(obj);save();resetForm();showTab('requests')});
+function editItem(id){let x=data.find(a=>a.id===id);if(!x)return;$('editId').value=x.id;['client','phone','email','work','date','status','followDate','notes'].forEach(k=>$(k).value=x[k]||'');$('formTitle').textContent='Modifier la demande';showTab('add')}
+function removeItem(id){if(confirm('Supprimer cette demande ?')){data=data.filter(x=>x.id!==id);save()}}
+function draft(id){let x=data.find(a=>a.id===id);if(!x)return;let msg=`Bonjour ${x.client},\n\nMerci pour votre demande concernant : ${x.work}.\n\nNous avons bien reçu votre message et allons étudier les éléments nécessaires. Nous reviendrons vers vous après vérification des informations utiles.\n\nBien cordialement`;let w=window.open('','_blank');if(w){w.document.write('<meta name="viewport" content="width=device-width, initial-scale=1"><title>Réponse à relire</title><body style="font:16px -apple-system;padding:24px;white-space:pre-wrap"><h3>Réponse à relire et personnaliser</h3>'+esc(msg).replace(/\n/g,'<br>')+'<p><button onclick="navigator.clipboard.writeText(document.querySelector(\\'pre\\').innerText)">Copier le texte</button></p><pre>'+esc(msg)+'</pre></body>')}else alert(msg)}
+$('date').value=new Date().toISOString().slice(0,10);render();
+</script>
+</body></html>
